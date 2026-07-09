@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+pydantic
+pymupdf
+sentence-transformers
+faiss-cpu
+google-genai
+python-dotenv
+python-multipart
+pageindex
