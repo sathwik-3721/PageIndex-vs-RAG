@@ -46,3 +46,27 @@ export const compareAsk = async (documentId: string, question: string) => {
   if (!response.ok) throw new Error("Compare ask failed");
   return response.json();
 };
+
+export const askRag = async (documentId: string, question: string) => {
+  const response = await fetch(`${API_BASE_URL}/ask/rag`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ document_id: documentId, question }),
+  });
+  if (!response.ok) throw new Error("RAG ask failed");
+  return response.json();
+};
+
+export const askPageIndexNative = async (documentId: string, question: string) => {
+  const response = await fetch(`${API_BASE_URL}/ask/pageindex_native`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ document_id: documentId, question }),
+  });
+  if (!response.ok) throw new Error("PageIndex ask failed");
+  return response.json();
+};
+
+export const getPdfUrl = (documentId: string): string => {
+  return `${API_BASE_URL}/documents/${documentId}/pdf`;
+};

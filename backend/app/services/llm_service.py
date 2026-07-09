@@ -45,3 +45,5 @@ Answer:"""
         
     latency = (time.time() - start_time) * 1000
     return answer, latency
+
+

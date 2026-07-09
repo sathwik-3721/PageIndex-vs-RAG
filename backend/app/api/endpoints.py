@@ -1,7 +1,9 @@
 import time
-from fastapi import APIRouter, UploadFile, File, HTTPException
+import json
+from fastapi import APIRouter, UploadFile, File, HTTPException, Query
+from fastapi.responses import StreamingResponse, FileResponse
 from app.models.schemas import UploadResponse, BuildResponse, AskRequest, AskResponse, CompareResponse
-from app.storage.file_storage import save_uploaded_file, file_exists, list_documents
+from app.storage.file_storage import save_uploaded_file, file_exists, list_documents, get_file_path
 from app.services.rag_service import build_rag_index, retrieve_rag
 from app.services.pageindex_service import build_pageindex_index, ask_pageindex_native
 from app.services.llm_service import generate_answer
@@ -11,6 +13,15 @@ router = APIRouter()
 @router.get("/documents")
 async def get_documents_route():
     return {"documents": list_documents()}
+
+@router.get("/documents/{document_id}/pdf")
+async def get_document_pdf(document_id: str):
+    if not file_exists(document_id):
+        raise HTTPException(status_code=404, detail="Document not found.")
+    pdf_path = get_file_path(document_id)
+    return FileResponse(pdf_path, media_type="application/pdf")
+
+
 
 @router.post("/upload", response_model=UploadResponse)
 async def upload_pdf(file: UploadFile = File(...)):

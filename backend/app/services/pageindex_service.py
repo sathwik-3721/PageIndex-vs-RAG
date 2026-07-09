@@ -44,10 +44,13 @@ def _get_remote_id(doc_id: str) -> str:
 
 
 
+import fitz
+from app.storage.file_storage import get_file_path
+
 def ask_pageindex_native(doc_id: str, question: str) -> dict:
     remote_doc_id = _get_remote_id(doc_id)
     if not remote_doc_id:
-        return {"answer": "Error: Document not found in PageIndex.", "context": []}
+        return {"answer": "Document not found in PageIndex.", "context": []}
         
     client = get_pi_client()
     try:
@@ -57,39 +60,74 @@ def ask_pageindex_native(doc_id: str, question: str) -> dict:
             enable_citations=True
         )
         
-        answer = ""
         context = []
+        answer = ""
         
+        # Load local PDF for chunk extraction
+        local_pdf_path = get_file_path(doc_id)
+        pdf_doc = None
+        if local_pdf_path:
+            try:
+                pdf_doc = fitz.open(local_pdf_path)
+            except Exception as e:
+                print(f"Failed to open local PDF: {e}")
+
+        # Parse standard response
         if isinstance(response, dict):
-            if "choices" in response and len(response["choices"]) > 0:
-                answer = response["choices"][0]["message"]["content"]
-            else:
-                answer = json.dumps(response)
-                
-            # Extract citations!
-            citations = response.get("citations", [])
-            for c in citations:
-                context.append({
-                    "text": f"Synthesized reasoning from Page {c.get('page')}",
-                    "page_number": c.get("page", 0),
-                    "source_type": "page",
-                    "score": 1.0
-                })
-        else:
-            if hasattr(response, "choices") and len(response.choices) > 0:
-                answer = response.choices[0].message.content
-            else:
-                answer = str(response)
+            choices = response.get("choices")
+            if choices and isinstance(choices, list) and len(choices) > 0:
+                answer = choices[0].get("message", {}).get("content", "")
             
-            if hasattr(response, "citations"):
-                for c in getattr(response, "citations", []):
+            citations = response.get("citations", [])
+            if citations:
+                for c in citations:
+                    page_num = c.get("page", 0)
+                    chunk_text = f"Synthesized reasoning from Page {page_num}"
+                    if pdf_doc and page_num > 0 and page_num <= len(pdf_doc):
+                        try:
+                            extracted = pdf_doc.load_page(page_num - 1).get_text().strip()
+                            if extracted:
+                                # Show up to ~400 chars of the page to match RAG chunk sizing visually
+                                chunk_text = extracted[:400] + ("..." if len(extracted) > 400 else "")
+                        except Exception:
+                            pass
+                    
                     context.append({
-                        "text": f"Synthesized reasoning from Page {getattr(c, 'page', 0)}",
-                        "page_number": getattr(c, "page", 0),
+                        "text": chunk_text,
+                        "page_number": page_num,
+                        "source_type": "page",
+                        "score": 1.0
+                    })
+        else:
+            choices = getattr(response, "choices", None)
+            if choices and isinstance(choices, list) and len(choices) > 0:
+                msg = getattr(choices[0], "message", None)
+                if msg:
+                    answer = getattr(msg, "content", "")
+            
+            citations = getattr(response, "citations", [])
+            if citations:
+                for c in citations:
+                    page_num = getattr(c, "page", 0)
+                    chunk_text = f"Synthesized reasoning from Page {page_num}"
+                    if pdf_doc and page_num > 0 and page_num <= len(pdf_doc):
+                        try:
+                            extracted = pdf_doc.load_page(page_num - 1).get_text().strip()
+                            if extracted:
+                                chunk_text = extracted[:400] + ("..." if len(extracted) > 400 else "")
+                        except Exception:
+                            pass
+
+                    context.append({
+                        "text": chunk_text,
+                        "page_number": page_num,
                         "source_type": "page",
                         "score": 1.0
                     })
                     
+        if pdf_doc:
+            pdf_doc.close()
+            
         return {"answer": answer, "context": context}
     except Exception as e:
         print(f"Error calling PageIndex chat_completions: {e}")

@@ -1,0 +1,13 @@
+{
+  "name": "pageindex-vs-rag",
+  "version": "1.0.0",
+  "description": "PageIndex vs Traditional RAG Architecture Benchmark",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev:backend": "cd backend && venv\\Scripts\\python -m uvicorn main:app --reload --port 8000 || uvicorn main:app --reload --port 8000"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

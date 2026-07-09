@@ -1,25 +1,12 @@
-import { useState, useEffect } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { compareAsk } from '../api/client';
+import { useState } from 'react';
 
-export const AskQuestion = ({ docId, onResult, onLoading }: { docId: string, onResult: (data: any) => void, onLoading: (loading: boolean) => void }) => {
+export const AskQuestion = ({ onAsk }: { onAsk: (question: string) => void }) => {
   const [question, setQuestion] = useState('');
-
-  const askMutation = useMutation({
-    mutationFn: () => compareAsk(docId, question),
-    onSuccess: (data) => {
-      onResult(data);
-    },
-  });
-
-  useEffect(() => {
-    onLoading(askMutation.isPending);
-  }, [askMutation.isPending, onLoading]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (question.trim()) {
-      askMutation.mutate();
+      onAsk(question);
     }
   };
 
@@ -36,14 +23,13 @@ export const AskQuestion = ({ docId, onResult, onLoading }: { docId: string, onR
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="e.g., What is the operating voltage?"
             className="flex-1 text-sm border-2 border-miracle-lightGrey/40 p-2.5 rounded-lg focus:outline-none focus:border-miracle-lightBlue bg-gray-50/50"
-            disabled={askMutation.isPending}
           />
           <button 
             type="submit" 
-            disabled={!question.trim() || askMutation.isPending}
+            disabled={!question.trim()}
             className="bg-miracle-lightBlue text-white font-semibold px-8 py-2.5 rounded-lg hover:bg-[#0092c7] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
           >
-            {askMutation.isPending ? 'Executing...' : 'Run Query'}
+            Run Query
           </button>
         </form>
       </div>

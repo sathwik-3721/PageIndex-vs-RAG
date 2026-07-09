@@ -102,9 +102,9 @@ export const Upload = ({ onUploadSuccess }: { onUploadSuccess: (docId: string) =
                 >
                   <span className={!selectedDoc ? "text-gray-500" : "text-miracle-darkBlue font-medium"}>
                     {isLoadingDocs ? (
-                      <span className="flex items-center"><LoaderIcon className="w-4 h-4 mr-2 animate-spin text-miracle-lightBlue" /> Loading documents...</span>
+                      <span className="flex items-center">Loading documents...</span>
                     ) : selectedDoc ? (
-                      `Document ID: ${selectedDoc.substring(0, 8)}...`
+                      availableDocs.find((d: any) => d.id === selectedDoc)?.filename || `Document: ${selectedDoc.substring(0, 8)}...`
                     ) : (
                       '-- Select an existing document --'
                     )}
@@ -127,7 +127,7 @@ export const Upload = ({ onUploadSuccess }: { onUploadSuccess: (docId: string) =
                         }}
                         className={`w-full text-left px-4 py-3 text-sm flex items-center justify-between transition-colors duration-150 ${selectedDoc === doc.id ? 'bg-miracle-lightBlue/10 text-miracle-darkBlue font-medium' : 'hover:bg-gray-50 text-gray-700'}`}
                       >
-                        <span className="truncate pr-4">Document: {doc.id}</span>
+                        <span className="truncate pr-4">{doc.filename || doc.id}</span>
                         {selectedDoc === doc.id && <CheckIcon className="w-4 h-4 text-miracle-lightBlue shrink-0" />}
                       </button>
                     ))}
@@ -148,7 +148,7 @@ export const Upload = ({ onUploadSuccess }: { onUploadSuccess: (docId: string) =
       
       {status && (
         <div className="mt-5 text-sm font-medium text-miracle-mediumBlue bg-miracle-lightBlue/10 py-3 px-4 rounded-md border border-miracle-lightBlue/20 animate-fade-in flex items-center">
-          {status.includes('failed') || status.includes('Error') ? null : <LoaderIcon className="w-4 h-4 mr-2 animate-spin text-miracle-lightBlue" />}
+          {status.includes('failed') || status.includes('Error') || status.includes('Ready') ? null : <LoaderIcon className="w-4 h-4 mr-2 animate-spin text-miracle-lightBlue" />}
           {status}
         </div>
       )}
